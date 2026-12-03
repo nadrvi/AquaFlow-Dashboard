@@ -3,7 +3,12 @@
   "services": {
     "backend": {
       "root": "backend",
-      "framework": "other"
+      "framework": "hono",
+      "functions": {
+        "src/app.ts": {
+          "includeFiles": "package.json"
+        }
+      }
     },
     "frontend": {
       "root": "frontend",
@@ -14,15 +19,13 @@
     {
       "source": "/api/(.*)",
       "destination": {
-        "service": "backend",
-        "path": "/api/index"
+        "service": "backend"
       }
     },
     {
       "source": "/health",
       "destination": {
-        "service": "backend",
-        "path": "/api/index"
+        "service": "backend"
       }
     },
     {
