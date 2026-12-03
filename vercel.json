@@ -3,7 +3,7 @@
   "services": {
     "backend": {
       "root": "backend",
-      "framework": "hono"
+      "framework": "other"
     },
     "frontend": {
       "root": "frontend",
@@ -14,13 +14,15 @@
     {
       "source": "/api/(.*)",
       "destination": {
-        "service": "backend"
+        "service": "backend",
+        "path": "/api/index"
       }
     },
     {
       "source": "/health",
       "destination": {
-        "service": "backend"
+        "service": "backend",
+        "path": "/api/index"
       }
     },
     {
