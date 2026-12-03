@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import AiAssistant from './components/AiAssistant';
 import {
   Fish, Users, Droplets, LogOut, ArrowLeft, BarChart3, Database,
@@ -7,18 +7,35 @@ import {
 import DashboardStats from './components/DashboardStats';
 import MasterManager from './components/MasterManager';
 import Login, { type User } from './components/Login';
+import { apiRequest } from './api';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [pov, setPov] = useState<'select' | 'crud' | 'analyst'>('select');
   const [activeAdminTab, setActiveAdminTab] = useState<string>('ikan');
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
 
-  const handleLogout = () => {
-    setCurrentUser(null);
-    setPov('select');
+  useEffect(() => {
+    apiRequest<{ success: boolean; user: User }>('/api/session')
+      .then(({ user }) => setCurrentUser(user))
+      .catch(() => undefined)
+      .finally(() => setIsCheckingSession(false));
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest('/api/logout', { method: 'POST' });
+      setCurrentUser(null);
+      setPov('select');
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Gagal keluar dari akun.');
+    }
   };
 
   if (!currentUser) {
+    if (isCheckingSession) {
+      return <div className="min-h-screen bg-slate-50" aria-label="Memeriksa sesi" />;
+    }
     return <Login onLoginSuccess={(user) => { setCurrentUser(user); setPov('select'); }} />;
   }
 

@@ -1,24 +1,50 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { env } from "./config/env.js";
+import { createQuery } from "./lib/edge-database.js";
+import { requireSession } from "./middleware/auth.js";
 import { authRoutes } from "./routes/auth.routes.js";
 import { dashboardRoutes } from "./routes/dashboard.routes.js";
 import { crudRoutes } from "./routes/crud.routes.js";
 import { aiRoutes } from "./routes/ai.routes.js";
+import type { AppEnvironment } from "./types/app.js";
 
-export const app = new Hono();
+export const app = new Hono<AppEnvironment>();
 
 app.use(
   "*",
-  cors({
-    origin:
-      env.corsOrigin === "*"
-        ? "*"
-        : env.corsOrigin.split(",").map((item) => item.trim()),
-    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Authorization"],
-  }),
+  (c, next) =>
+    cors({
+      origin:
+        c.env.CORS_ORIGINS?.split(",")
+          .map((item) => item.trim())
+          .filter(Boolean) ?? [],
+      allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+      allowHeaders: ["Content-Type", "Authorization"],
+      credentials: true,
+    })(c, next),
 );
+
+app.use("/api/*", async (c, next) => {
+  if (c.req.path === "/api/session" || c.req.path === "/api/logout") {
+    return next();
+  }
+  const databaseUrl = c.env.DATABASE_URL?.trim();
+  if (!databaseUrl) {
+    return c.json(
+      { success: false, message: "Database belum dikonfigurasi" },
+      503,
+    );
+  }
+  c.set("query", createQuery(databaseUrl));
+  await next();
+});
+
+app.use("/api/dashboard", requireSession);
+app.use("/api/dashboard/*", requireSession);
+app.use("/api/crud", requireSession);
+app.use("/api/crud/*", requireSession);
+app.use("/api/ai-chat", requireSession);
+app.use("/api/ai-chat/*", requireSession);
 
 app.get("/", (c) =>
   c.json({
@@ -58,3 +84,5 @@ app.onError((error, c) => {
 app.notFound((c) =>
   c.json({ success: false, message: "Endpoint tidak ditemukan" }, 404),
 );
+
+export default app;

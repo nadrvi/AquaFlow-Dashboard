@@ -5,14 +5,13 @@ import {
   Mail,
   Loader2,
   User as UserIcon,
-  ArrowLeft,
 } from "lucide-react";
 import { API_BASE_URL } from "../api";
 
 export interface User {
   id_user: number;
   email: string;
-  nama?: string;
+  nama?: string | null;
 }
 
 interface LoginProps {
@@ -20,12 +19,13 @@ interface LoginProps {
 }
 
 export default function Login({ onLoginSuccess }: LoginProps) {
-  const [view, setView] = useState<"login" | "signup" | "forgot">("login");
+  const [view, setView] = useState<"login" | "signup">("login");
 
   // TIGA STATE BARU BUAT NGITUNG GAGAL LOGIN
   const [loginAttempts, setLoginAttempts] = useState<number>(0);
 
   const [nama, setNama] = useState<string>("");
+  const [signupSecret, setSignupSecret] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
@@ -40,6 +40,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
     setPassword("");
     setConfirmPassword("");
     setNama("");
+    setSignupSecret("");
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -47,13 +48,13 @@ export default function Login({ onLoginSuccess }: LoginProps) {
     setErrorMsg("");
     setSuccessMsg("");
 
-    if (view === "signup" || view === "forgot") {
+    if (view === "signup") {
       if (password !== confirmPassword) {
         setErrorMsg("Password dan Konfirmasi Password tidak cocok bos!");
         return;
       }
-      if (password.length < 6) {
-        setErrorMsg("Password minimal harus 6 karakter!");
+      if (password.length < 12) {
+        setErrorMsg("Password minimal harus 12 karakter!");
         return;
       }
     }
@@ -64,20 +65,18 @@ export default function Login({ onLoginSuccess }: LoginProps) {
     let endpoint: string;
     let bodyData: Record<string, string>;
 
-    if (view === "login") {
+    if (view === "signup") {
+      endpoint = "/api/signup";
+      bodyData = { email, password, nama, signupSecret };
+    } else {
       endpoint = "/api/login";
       bodyData = { email, password };
-    } else if (view === "signup") {
-      endpoint = "/api/signup";
-      bodyData = { email, password, nama };
-    } else {
-      endpoint = "/api/reset-password";
-      bodyData = { email, newPassword: password };
     }
 
     try {
       const res = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(bodyData),
       });
@@ -92,15 +91,8 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         if (view === "login" && data.user) {
           setLoginAttempts(0); // Reset hitungan kalau berhasil
           onLoginSuccess(data.user);
-        } else if (view === "signup") {
+        } else {
           setSuccessMsg("Akun berhasil dibuat bos! Silakan Login.");
-          setView("login");
-          resetForm();
-        } else if (view === "forgot") {
-          setSuccessMsg(
-            "Password berhasil direset! Silakan Login dengan password baru.",
-          );
-          setLoginAttempts(0); // Reset hitungan setelah reset pw
           setView("login");
           resetForm();
         }
@@ -122,19 +114,6 @@ export default function Login({ onLoginSuccess }: LoginProps) {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center font-sans p-4 select-none">
       <div className="bg-white max-w-md w-full rounded-3xl shadow-xl border border-slate-100 p-8 animate-in fade-in zoom-in duration-300">
-        {/* Tombol Back kalau lagi di Lupa Password */}
-        {view === "forgot" && (
-          <button
-            onClick={() => {
-              setView("login");
-              resetForm();
-            }}
-            className="mb-4 text-slate-400 hover:text-blue-600 flex items-center gap-2 font-bold text-sm transition-colors"
-          >
-            <ArrowLeft size={16} /> Kembali
-          </button>
-        )}
-
         <div className="flex flex-col items-center mb-8">
           <div className="bg-blue-600 text-white p-4 rounded-2xl mb-4 shadow-lg shadow-blue-200">
             <Fish size={32} />
@@ -144,8 +123,8 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           </h1>
           <p className="text-slate-400 text-sm font-medium mt-1 text-center">
             {view === "login" && "Portal Manajemen Internal"}
-            {view === "signup" && "Pendaftaran Akun Karyawan"}
-            {view === "forgot" && "Reset Password Akun"}
+            {view === "signup" &&
+              "Kode admin membuat atau menginisialisasi ulang akun"}
           </p>
         </div>
 
@@ -185,6 +164,28 @@ export default function Login({ onLoginSuccess }: LoginProps) {
             </div>
           )}
 
+          {view === "signup" && (
+            <div className="animate-in slide-in-from-top-2 fade-in duration-300">
+              <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-1">
+                Kode Pendaftaran
+              </label>
+              <div className="relative">
+                <Lock
+                  className="absolute left-3 top-3.5 text-slate-400"
+                  size={18}
+                />
+                <input
+                  type="password"
+                  required
+                  className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all text-slate-700 font-medium"
+                  placeholder="Kode yang diberikan administrator"
+                  value={signupSecret}
+                  onChange={(e) => setSignupSecret(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
           {/* FIELD EMAIL: Semua View */}
           <div>
             <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-1">
@@ -209,7 +210,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           {/* FIELD PASSWORD: Semua View */}
           <div>
             <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-1">
-              {view === "forgot" ? "Password Baru" : "Password"}
+              Password
             </label>
             <div className="relative">
               <Lock
@@ -227,8 +228,8 @@ export default function Login({ onLoginSuccess }: LoginProps) {
             </div>
           </div>
 
-          {/* FIELD KONFIRMASI PASSWORD: Hanya Sign Up & Forgot */}
-          {(view === "signup" || view === "forgot") && (
+          {/* FIELD KONFIRMASI PASSWORD: Hanya Sign Up */}
+          {view === "signup" && (
             <div className="animate-in slide-in-from-top-2 fade-in duration-300">
               <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-1">
                 Konfirmasi Password
@@ -250,19 +251,10 @@ export default function Login({ onLoginSuccess }: LoginProps) {
             </div>
           )}
 
-          {/* FIX 2: Lupa Password Link - Muncul kalau view login DAN gagal >= 3 kali */}
+          {/* Password recovery is restricted to an authenticated account. */}
           {view === "login" && loginAttempts >= 3 && (
-            <div className="text-right mt-1 animate-in slide-in-from-top-2 fade-in duration-500">
-              <button
-                type="button"
-                onClick={() => {
-                  setView("forgot");
-                  resetForm();
-                }}
-                className="text-sm font-bold text-blue-500 hover:text-blue-700 hover:underline focus:outline-none flex items-center justify-end gap-1 w-full"
-              >
-                Lupa Password?
-              </button>
+            <div className="text-sm text-slate-500 text-right">
+              Hubungi administrator untuk reset password.
             </div>
           )}
 
@@ -275,10 +267,8 @@ export default function Login({ onLoginSuccess }: LoginProps) {
               <Loader2 className="animate-spin" size={20} />
             ) : view === "login" ? (
               "Masuk Portal"
-            ) : view === "signup" ? (
-              "Buat Akun"
             ) : (
-              "Reset Password"
+              "Buat Akun"
             )}
           </button>
         </form>

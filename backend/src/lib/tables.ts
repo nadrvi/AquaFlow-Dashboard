@@ -12,7 +12,6 @@ export const TABLE_CONFIG = {
   stok_ikan: "id_stok",
   supplier: "id_supplier",
   ikan_supplier: "id",
-  users: "id_user",
 } as const;
 
 export type TableName = keyof typeof TABLE_CONFIG;

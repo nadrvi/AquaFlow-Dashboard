@@ -62,6 +62,7 @@ export default function AiAssistant({ user, currentTable }: AiAssistantProps) {
     try {
       const res = await fetch(`${API_BASE_URL}/api/ai-chat`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: userText,

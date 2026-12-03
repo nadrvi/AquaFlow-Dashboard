@@ -1,0 +1,18 @@
+{
+  "name": "aquaflow-cloudflare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix frontend ci && npm --prefix frontend run build",
+    "deploy": "wrangler deploy",
+    "typecheck:backend": "npm --prefix backend run typecheck"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "hono": "^4.12.18",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}

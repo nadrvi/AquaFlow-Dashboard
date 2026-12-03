@@ -1,4 +1,4 @@
-import { query } from "../lib/database.js";
+import type { Query } from "../lib/edge-database.js";
 
 interface CountRow {
   jumlah: number | string;
@@ -14,7 +14,7 @@ interface TransactionRow {
   total: number | string;
 }
 
-export async function getDashboard() {
+export async function getDashboard(query: Query) {
   const [fish, customers, transactions, stock, reviews] = await Promise.all([
     query<SpeciesRow>("SELECT id_ikan, spesies FROM ikan"),
     query<CustomerRow>("SELECT level_member FROM pelanggan"),

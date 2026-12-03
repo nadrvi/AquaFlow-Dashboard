@@ -1,8 +1,9 @@
-export const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(
-    /\/$/,
-    "",
-  ) || "http://localhost:8787";
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const defaultApiBaseUrl = import.meta.env.DEV ? "http://localhost:8787" : "";
+
+export const API_BASE_URL = (
+  configuredApiBaseUrl || defaultApiBaseUrl
+).replace(/\/$/, "");
 
 export async function apiRequest<T>(
   path: string,
@@ -10,6 +11,7 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...init?.headers,

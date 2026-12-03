@@ -48,7 +48,9 @@ export default function MasterManager({ title, tableName, columns }: Props) {
     try {
       setIsLoading(true);
 
-      const res = await fetch(`${API_BASE_URL}/api/crud/${tableName}`);
+      const res = await fetch(`${API_BASE_URL}/api/crud/${tableName}`, {
+        credentials: "include",
+      });
       const json = await res.json();
 
       if (!res.ok || !json.success) {
@@ -132,6 +134,7 @@ export default function MasterManager({ title, tableName, columns }: Props) {
 
       const res = await fetch(url, {
         method,
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
@@ -173,7 +176,7 @@ export default function MasterManager({ title, tableName, columns }: Props) {
         `${API_BASE_URL}/api/crud/${tableName}/${encodeURIComponent(
           String(id),
         )}`,
-        { method: "DELETE" },
+        { method: "DELETE", credentials: "include" },
       );
 
       const json = await res.json();

@@ -1,5 +1,5 @@
 import { TABLE_CONFIG, type TableName } from "../lib/tables.js";
-import { query } from "../lib/database.js";
+import type { Query } from "../lib/edge-database.js";
 
 function quoteIdentifier(value: string) {
   if (!/^[_a-zA-Z][_a-zA-Z0-9]*$/.test(value)) {
@@ -8,7 +8,7 @@ function quoteIdentifier(value: string) {
   return `"${value}"`;
 }
 
-export async function listRows(table: TableName) {
+export async function listRows(query: Query, table: TableName) {
   const primaryKey = TABLE_CONFIG[table];
   return query(
     `SELECT * FROM ${quoteIdentifier(table)} ORDER BY ${quoteIdentifier(primaryKey)} DESC`,
@@ -16,6 +16,7 @@ export async function listRows(table: TableName) {
 }
 
 export async function createRow(
+  query: Query,
   table: TableName,
   body: Record<string, unknown>,
 ) {
@@ -37,6 +38,7 @@ export async function createRow(
 }
 
 export async function updateRow(
+  query: Query,
   table: TableName,
   id: string,
   body: Record<string, unknown>,
@@ -60,7 +62,7 @@ export async function updateRow(
   );
 }
 
-export async function deleteRow(table: TableName, id: string) {
+export async function deleteRow(query: Query, table: TableName, id: string) {
   const primaryKey = TABLE_CONFIG[table];
   await query(
     `DELETE FROM ${quoteIdentifier(table)} WHERE ${quoteIdentifier(primaryKey)} = $1`,
