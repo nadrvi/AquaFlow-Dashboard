@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { env } from "hono/adapter";
 import { cors } from "hono/cors";
 import { createQuery } from "./lib/edge-database.js";
 import { requireSession } from "./middleware/auth.js";
@@ -6,9 +7,14 @@ import { authRoutes } from "./routes/auth.routes.js";
 import { dashboardRoutes } from "./routes/dashboard.routes.js";
 import { crudRoutes } from "./routes/crud.routes.js";
 import { aiRoutes } from "./routes/ai.routes.js";
-import type { AppEnvironment } from "./types/app.js";
+import type { AppEnvironment, RuntimeBindings } from "./types/app.js";
 
 export const app = new Hono<AppEnvironment>();
+
+app.use("*", async (c, next) => {
+  c.env = env<RuntimeBindings & Record<string, unknown>>(c);
+  await next();
+});
 
 app.use(
   "*",
