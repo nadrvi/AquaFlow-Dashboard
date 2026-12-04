@@ -6,14 +6,13 @@ export interface RuntimeBindings {
   OPENROUTER_MODEL?: string;
   AI_DEMO_MODE?: string;
   AUTH_TOKEN_SECRET?: string;
-  AUTH_SIGNUP_SECRET?: string;
-  ALLOWED_EMAILS?: string;
   CORS_ORIGINS?: string;
   AUTH_COOKIE_SECURE?: string;
 }
 
 export interface SessionUser {
   id_user: number;
+  id_workspace: number;
   email: string;
   nama: string | null;
 }

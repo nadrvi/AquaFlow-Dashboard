@@ -8,25 +8,33 @@ function quoteIdentifier(value: string) {
   return `"${value}"`;
 }
 
-export async function listRows(query: Query, table: TableName) {
+export async function listRows(
+  query: Query,
+  table: TableName,
+  workspaceId: number,
+) {
   const primaryKey = TABLE_CONFIG[table];
   return query(
-    `SELECT * FROM ${quoteIdentifier(table)} ORDER BY ${quoteIdentifier(primaryKey)} DESC`,
+    `SELECT * FROM ${quoteIdentifier(table)} WHERE id_workspace = $1 ORDER BY ${quoteIdentifier(primaryKey)} DESC`,
+    [workspaceId],
   );
 }
 
 export async function createRow(
   query: Query,
   table: TableName,
+  workspaceId: number,
   body: Record<string, unknown>,
 ) {
   const entries = Object.entries(body).filter(
-    ([, value]) => value !== undefined,
+    ([key, value]) => key !== "id_workspace" && value !== undefined,
   );
   if (!entries.length) throw new Error("Tidak ada data yang dapat disimpan");
 
-  const columns = entries.map(([key]) => quoteIdentifier(key));
-  const values = entries.map(([, value]) => value);
+  const columns = ["id_workspace", ...entries.map(([key]) => key)].map(
+    quoteIdentifier,
+  );
+  const values = [workspaceId, ...entries.map(([, value]) => value)];
   const placeholders = values.map((_, index) => `$${index + 1}`).join(", ");
 
   return query(
@@ -40,11 +48,12 @@ export async function createRow(
 export async function updateRow(
   query: Query,
   table: TableName,
+  workspaceId: number,
   id: string,
   body: Record<string, unknown>,
 ) {
   const entries = Object.entries(body).filter(
-    ([, value]) => value !== undefined,
+    ([key, value]) => key !== "id_workspace" && value !== undefined,
   );
   if (!entries.length) throw new Error("Tidak ada data yang dapat diperbarui");
 
@@ -53,19 +62,25 @@ export async function updateRow(
     ([key], index) => `${quoteIdentifier(key)} = $${index + 1}`,
   );
   const values = entries.map(([, value]) => value);
+  const workspacePlaceholder = values.length + 2;
 
   return query(
     `UPDATE ${quoteIdentifier(table)} SET ${assignments.join(
       ", ",
-    )} WHERE ${quoteIdentifier(primaryKey)} = $${values.length + 1} RETURNING *`,
-    [...values, id],
+    )} WHERE ${quoteIdentifier(primaryKey)} = $${values.length + 1} AND id_workspace = $${workspacePlaceholder} RETURNING *`,
+    [...values, id, workspaceId],
   );
 }
 
-export async function deleteRow(query: Query, table: TableName, id: string) {
+export async function deleteRow(
+  query: Query,
+  table: TableName,
+  workspaceId: number,
+  id: string,
+) {
   const primaryKey = TABLE_CONFIG[table];
   await query(
-    `DELETE FROM ${quoteIdentifier(table)} WHERE ${quoteIdentifier(primaryKey)} = $1`,
-    [id],
+    `DELETE FROM ${quoteIdentifier(table)} WHERE ${quoteIdentifier(primaryKey)} = $1 AND id_workspace = $2`,
+    [id, workspaceId],
   );
 }

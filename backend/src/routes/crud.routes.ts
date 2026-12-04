@@ -14,7 +14,10 @@ export const crudRoutes = new Hono<AppEnvironment>()
     const table = c.req.param("table");
     if (!isTableName(table))
       return c.json({ success: false, message: "Tabel tidak diizinkan" }, 400);
-    return c.json({ success: true, data: await listRows(c.get("query"), table) });
+    return c.json({
+      success: true,
+      data: await listRows(c.get("query"), table, c.get("session").id_workspace),
+    });
   })
   .post("/:table", async (c) => {
     const table = c.req.param("table");
@@ -22,7 +25,15 @@ export const crudRoutes = new Hono<AppEnvironment>()
       return c.json({ success: false, message: "Tabel tidak diizinkan" }, 400);
     const body = z.record(z.string(), z.unknown()).parse(await c.req.json());
     return c.json(
-      { success: true, data: await createRow(c.get("query"), table, body) },
+      {
+        success: true,
+        data: await createRow(
+          c.get("query"),
+          table,
+          c.get("session").id_workspace,
+          body,
+        ),
+      },
       201,
     );
   })
@@ -34,6 +45,7 @@ export const crudRoutes = new Hono<AppEnvironment>()
     const data = await updateRow(
       c.get("query"),
       table,
+      c.get("session").id_workspace,
       c.req.param("id"),
       body,
     );
@@ -43,6 +55,11 @@ export const crudRoutes = new Hono<AppEnvironment>()
     const table = c.req.param("table");
     if (!isTableName(table))
       return c.json({ success: false, message: "Tabel tidak diizinkan" }, 400);
-    await deleteRow(c.get("query"), table, c.req.param("id"));
+    await deleteRow(
+      c.get("query"),
+      table,
+      c.get("session").id_workspace,
+      c.req.param("id"),
+    );
     return c.json({ success: true, message: "Data berhasil dihapus" });
   });

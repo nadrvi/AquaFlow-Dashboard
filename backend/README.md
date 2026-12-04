@@ -5,7 +5,7 @@ Backend API berbasis Hono, Supabase, dan Mastra.
 ## Setup
 
 1. Salin `.env.example` menjadi `.env`.
-2. Isi konfigurasi Supabase dan OpenRouter.
+2. Isi konfigurasi Neon/PostgreSQL dan OpenRouter.
 3. Jalankan:
 
 ```bash
@@ -60,3 +60,7 @@ npm run migrate
 ```
 
 Backend menggunakan `pg` Pool dan seluruh tabel/kolom dinamis dibatasi melalui whitelist tabel serta parameterized query.
+
+## Registrasi dan workspace
+
+Registrasi terbuka; setiap akun baru mendapatkan workspace sendiri dan data operasionalnya dipisahkan dari akun lain. `AUTH_TOKEN_SECRET` tetap wajib disetel dan minimal 32 karakter. Jalankan `npm run migrate` sebelum memakai backend dengan database yang sudah ada. Jika database memiliki beberapa akun dan data operasional lama, migrasi workspace akan berhenti agar pemilik data lama dapat ditentukan secara eksplisit, bukan membagikan data tersebut secara diam-diam.

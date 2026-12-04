@@ -25,7 +25,6 @@ export default function Login({ onLoginSuccess }: LoginProps) {
   const [loginAttempts, setLoginAttempts] = useState<number>(0);
 
   const [nama, setNama] = useState<string>("");
-  const [signupSecret, setSignupSecret] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
@@ -40,7 +39,6 @@ export default function Login({ onLoginSuccess }: LoginProps) {
     setPassword("");
     setConfirmPassword("");
     setNama("");
-    setSignupSecret("");
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -67,7 +65,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
 
     if (view === "signup") {
       endpoint = "/api/signup";
-      bodyData = { email, password, nama, signupSecret };
+      bodyData = { email, password, nama };
     } else {
       endpoint = "/api/login";
       bodyData = { email, password };
@@ -92,7 +90,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           setLoginAttempts(0); // Reset hitungan kalau berhasil
           onLoginSuccess(data.user);
         } else {
-          setSuccessMsg("Akun berhasil dibuat bos! Silakan Login.");
+          setSuccessMsg("Akun berhasil dibuat. Silakan masuk.");
           setView("login");
           resetForm();
         }
@@ -122,9 +120,8 @@ export default function Login({ onLoginSuccess }: LoginProps) {
             AquaFlow.
           </h1>
           <p className="text-slate-400 text-sm font-medium mt-1 text-center">
-            {view === "login" && "Portal Manajemen Internal"}
-            {view === "signup" &&
-              "Kode admin membuat atau menginisialisasi ulang akun"}
+            {view === "login" && "Masuk ke workspace AquaFlow Anda"}
+            {view === "signup" && "Daftar gratis dengan workspace pribadi"}
           </p>
         </div>
 
@@ -159,28 +156,6 @@ export default function Login({ onLoginSuccess }: LoginProps) {
                   placeholder="Nama Lengkap Anda"
                   value={nama}
                   onChange={(e) => setNama(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
-
-          {view === "signup" && (
-            <div className="animate-in slide-in-from-top-2 fade-in duration-300">
-              <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-1">
-                Kode Pendaftaran
-              </label>
-              <div className="relative">
-                <Lock
-                  className="absolute left-3 top-3.5 text-slate-400"
-                  size={18}
-                />
-                <input
-                  type="password"
-                  required
-                  className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all text-slate-700 font-medium"
-                  placeholder="Kode yang diberikan administrator"
-                  value={signupSecret}
-                  onChange={(e) => setSignupSecret(e.target.value)}
                 />
               </div>
             </div>

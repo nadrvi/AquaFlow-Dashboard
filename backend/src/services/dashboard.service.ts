@@ -14,13 +14,28 @@ interface TransactionRow {
   total: number | string;
 }
 
-export async function getDashboard(query: Query) {
+export async function getDashboard(query: Query, workspaceId: number) {
   const [fish, customers, transactions, stock, reviews] = await Promise.all([
-    query<SpeciesRow>("SELECT id_ikan, spesies FROM ikan"),
-    query<CustomerRow>("SELECT level_member FROM pelanggan"),
-    query<TransactionRow>("SELECT tanggal, total FROM transaksi"),
-    query<CountRow>("SELECT jumlah FROM stok_ikan"),
-    query<{ rating: number | string }>("SELECT rating FROM review_pelanggan"),
+    query<SpeciesRow>(
+      "SELECT id_ikan, spesies FROM ikan WHERE id_workspace = $1",
+      [workspaceId],
+    ),
+    query<CustomerRow>(
+      "SELECT level_member FROM pelanggan WHERE id_workspace = $1",
+      [workspaceId],
+    ),
+    query<TransactionRow>(
+      "SELECT tanggal, total FROM transaksi WHERE id_workspace = $1",
+      [workspaceId],
+    ),
+    query<CountRow>(
+      "SELECT jumlah FROM stok_ikan WHERE id_workspace = $1",
+      [workspaceId],
+    ),
+    query<{ rating: number | string }>(
+      "SELECT rating FROM review_pelanggan WHERE id_workspace = $1",
+      [workspaceId],
+    ),
   ]);
 
   const monthNames = [

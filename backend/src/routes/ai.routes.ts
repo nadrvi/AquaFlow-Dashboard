@@ -166,15 +166,20 @@ function quoteIdentifier(value: string) {
 
 async function insertRows(
   query: Query,
+  workspaceId: number,
   table: "ikan" | "pelanggan",
   rows: Record<string, unknown>[],
 ) {
-  const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+  const scopedRows: Record<string, unknown>[] = rows.map((row) => ({
+    ...row,
+    id_workspace: workspaceId,
+  }));
+  const keys = [...new Set(scopedRows.flatMap((row) => Object.keys(row)))];
   if (keys.length === 0) throw new Error("Tidak ada data untuk disimpan");
 
   const columns = keys.map(quoteIdentifier);
   const values: unknown[] = [];
-  const tuples = rows.map((row) => {
+  const tuples = scopedRows.map((row) => {
     const placeholders = keys.map((key) => {
       values.push(row[key] ?? null);
       return `$${values.length}`;
@@ -190,20 +195,43 @@ async function insertRows(
   );
 }
 
-async function getStoreSummary(query: Query) {
-  const [fish, customers, fishCount, customerCount, stock, transactions, reviews] = await Promise.all([
+async function getStoreSummary(query: Query, workspaceId: number) {
+  const [
+    fish,
+    customers,
+    fishCount,
+    customerCount,
+    stock,
+    transactions,
+    reviews,
+  ] = await Promise.all([
     query<{ id_ikan: number; nama_ikan: string; spesies: string | null }>(
-      "SELECT id_ikan, nama_ikan, spesies FROM ikan LIMIT 20",
+      "SELECT id_ikan, nama_ikan, spesies FROM ikan WHERE id_workspace = $1 LIMIT 20",
+      [workspaceId],
     ),
     query<{ id_pelanggan: number; nama: string; email: string | null }>(
-      "SELECT id_pelanggan, nama, email FROM pelanggan LIMIT 20",
+      "SELECT id_pelanggan, nama, email FROM pelanggan WHERE id_workspace = $1 LIMIT 20",
+      [workspaceId],
     ),
-    query<{ count: number | string }>("SELECT COUNT(*) AS count FROM ikan"),
-    query<{ count: number | string }>("SELECT COUNT(*) AS count FROM pelanggan"),
-    query<{ jumlah: number | string }>("SELECT jumlah FROM stok_ikan"),
-    query<{ total: number | string }>("SELECT total FROM transaksi"),
+    query<{ count: number | string }>(
+      "SELECT COUNT(*) AS count FROM ikan WHERE id_workspace = $1",
+      [workspaceId],
+    ),
+    query<{ count: number | string }>(
+      "SELECT COUNT(*) AS count FROM pelanggan WHERE id_workspace = $1",
+      [workspaceId],
+    ),
+    query<{ jumlah: number | string }>(
+      "SELECT jumlah FROM stok_ikan WHERE id_workspace = $1",
+      [workspaceId],
+    ),
+    query<{ total: number | string }>(
+      "SELECT total FROM transaksi WHERE id_workspace = $1",
+      [workspaceId],
+    ),
     query<{ rating: number | string }>(
-      "SELECT rating FROM review_pelanggan",
+      "SELECT rating FROM review_pelanggan WHERE id_workspace = $1",
+      [workspaceId],
     ),
   ]);
   const totalOmset = transactions.reduce(
@@ -234,6 +262,7 @@ async function getStoreSummary(query: Query) {
 
 async function executeTool(
   query: Query,
+  workspaceId: number,
   call: ToolCall,
   userMessage: string,
 ): Promise<unknown> {
@@ -245,12 +274,12 @@ async function executeTool(
   }
 
   if (call.function.name === "get_store_summary") {
-    return getStoreSummary(query);
+    return getStoreSummary(query, workspaceId);
   }
 
   if (call.function.name === "create_fish") {
     const parsed = z.object({ rows: z.array(fishRowSchema).min(1).max(20) }).parse(input);
-    const inserted = await insertRows(query, "ikan", parsed.rows);
+    const inserted = await insertRows(query, workspaceId, "ikan", parsed.rows);
     return {
       success: true,
       table: "ikan",
@@ -272,7 +301,7 @@ async function executeTool(
       level_member: row.level_member || "Silver",
       poin: row.poin ?? 0,
     }));
-    const inserted = await insertRows(query, "pelanggan", rows);
+    const inserted = await insertRows(query, workspaceId, "pelanggan", rows);
     return {
       success: true,
       table: "pelanggan",
@@ -308,7 +337,10 @@ async function executeTool(
       "detail_transaksi",
       "ikan",
     ]) {
-      await query(`DELETE FROM ${quoteIdentifier(table)}`);
+      await query(
+        `DELETE FROM ${quoteIdentifier(table)} WHERE id_workspace = $1`,
+        [workspaceId],
+      );
     }
     return {
       success: true,
@@ -344,7 +376,7 @@ export const aiRoutes = new Hono<AppEnvironment>().post("/", async (c) => {
   const messages: ChatMessage[] = [
     {
       role: "system",
-      content: `Lu adalah AquaBot untuk aplikasi internal AquaFlow. Jawab dalam bahasa Indonesia santai, gunakan gua/lu, maksimal 3 kalimat untuk chat biasa. Tabel aktif: ${currentTable || "tidak ada"}. Gunakan get_store_summary untuk ringkasan toko. Untuk permintaan tambah data ikan/pelanggan, buat data realistis dan maksimal 20 baris. Jangan mengarang ID foreign key. Hapus katalog ikan hanya jika pesan user saat ini persis "konfirmasi hapus katalog ikan". Jangan berikan SQL mentah.`,
+      content: `Lu adalah AquaBot untuk workspace AquaFlow pengguna ini. Jawab dalam bahasa Indonesia santai, gunakan gua/lu, maksimal 3 kalimat untuk chat biasa. Tabel aktif: ${currentTable || "tidak ada"}. Gunakan get_store_summary untuk ringkasan toko. Untuk permintaan tambah data ikan/pelanggan, buat data realistis dan maksimal 20 baris. Jangan mengarang ID foreign key. Hapus katalog ikan hanya jika pesan user saat ini persis "konfirmasi hapus katalog ikan". Jangan berikan SQL mentah.`,
     },
     ...history.slice(-8).map((item) => ({
       role: item.sender === "user" ? ("user" as const) : ("assistant" as const),
@@ -400,7 +432,12 @@ export const aiRoutes = new Hono<AppEnvironment>().post("/", async (c) => {
     });
 
     for (const call of assistant.tool_calls) {
-      const result = await executeTool(query, call, message);
+      const result = await executeTool(
+        query,
+        c.get("session").id_workspace,
+        call,
+        message,
+      );
       if (
         typeof result === "object" &&
         result !== null &&

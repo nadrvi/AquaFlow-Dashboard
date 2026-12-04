@@ -3,14 +3,12 @@ import { z } from "zod";
 import { deleteCookie, setCookie } from "hono/cookie";
 import { sign } from "hono/jwt";
 import {
-  constantTimeEqual,
   login,
   resetPassword,
   signup,
 } from "../services/auth.service.js";
 import {
   cookieOptions,
-  isAllowedEmail,
   requireSession,
   SESSION_COOKIE,
 } from "../middleware/auth.js";
@@ -25,7 +23,6 @@ const signupSchema = z.object({
   email: z.string().email("Format email tidak valid"),
   password: z.string().min(12, "Password minimal 12 karakter").max(256),
   nama: z.string().trim().min(1).optional(),
-  signupSecret: z.string().min(1, "Kode pendaftaran wajib diisi"),
 });
 
 export const authRoutes = new Hono<AppEnvironment>()
@@ -43,13 +40,6 @@ export const authRoutes = new Hono<AppEnvironment>()
         503,
       );
     }
-    if (!isAllowedEmail(c.env, parsed.data.email)) {
-      return c.json(
-        { success: false, message: "Email atau password salah!" },
-        401,
-      );
-    }
-
     const user = await login(
       c.get("query"),
       parsed.data.email,
@@ -65,6 +55,7 @@ export const authRoutes = new Hono<AppEnvironment>()
     const token = await sign(
       {
         sub: String(user.id_user),
+        wid: user.id_workspace,
         email: user.email,
         nama: user.nama ?? "",
         iat: now,
@@ -92,30 +83,17 @@ export const authRoutes = new Hono<AppEnvironment>()
         503,
       );
     }
-    if (!c.env.AUTH_SIGNUP_SECRET || c.env.AUTH_SIGNUP_SECRET.length < 32) {
-      return c.json(
-        { success: false, message: "AUTH_SIGNUP_SECRET belum dikonfigurasi" },
-        503,
-      );
-    }
-    if (!constantTimeEqual(parsed.data.signupSecret, c.env.AUTH_SIGNUP_SECRET)) {
-      return c.json(
-        { success: false, message: "Kode pendaftaran tidak valid" },
-        403,
-      );
-    }
-    if (!isAllowedEmail(c.env, parsed.data.email))
-      return c.json(
-        { success: false, message: "Email ini tidak diizinkan membuat akun" },
-        403,
-      );
-
     const user = await signup(
       c.get("query"),
       parsed.data.email,
       parsed.data.password,
       parsed.data.nama,
     );
+    if (!user)
+      return c.json(
+        { success: false, message: "Email sudah terdaftar." },
+        409,
+      );
     return c.json({ success: true, user }, 201);
   })
   .get("/session", requireSession, (c) =>

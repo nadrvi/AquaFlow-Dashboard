@@ -6,7 +6,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "migrate": "tsx src/scripts/migrate.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/services/tenant-isolation.test.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

@@ -17,8 +17,6 @@ export const env = {
     process.env.OPENROUTER_MODEL?.trim() || "z-ai/glm-4.5-air:free",
   aiDemoMode: process.env.AI_DEMO_MODE === "true",
   authTokenSecret: process.env.AUTH_TOKEN_SECRET?.trim(),
-  authSignupSecret: process.env.AUTH_SIGNUP_SECRET?.trim(),
-  allowedEmails: process.env.ALLOWED_EMAILS?.trim() || "",
   corsOrigins:
     process.env.CORS_ORIGINS?.trim() ||
     process.env.CORS_ORIGIN?.trim() ||

@@ -5,13 +5,6 @@ import type { AppEnvironment } from "../types/app.js";
 
 export const SESSION_COOKIE = "aquaflow_session";
 
-export function isAllowedEmail(env: AppEnvironment["Bindings"], email: string) {
-  const allowedEmails = env.ALLOWED_EMAILS?.split(",").map((item) =>
-    item.trim().toLowerCase(),
-  );
-  return allowedEmails?.includes(email.trim().toLowerCase()) ?? false;
-}
-
 export function cookieOptions(env: AppEnvironment["Bindings"]) {
   return {
     httpOnly: true,
@@ -42,19 +35,22 @@ export async function requireSession(
   try {
     const payload = await verify(token, secret, "HS256");
     const id_user = Number(payload.sub);
+    const id_workspace = Number(payload.wid);
     const email = typeof payload.email === "string" ? payload.email : "";
     const nama = typeof payload.nama === "string" ? payload.nama : null;
 
     if (
       !Number.isSafeInteger(id_user) ||
       id_user < 1 ||
-      !isAllowedEmail(c.env, email)
+      !Number.isSafeInteger(id_workspace) ||
+      id_workspace < 1 ||
+      !email
     ) {
       deleteCookie(c, SESSION_COOKIE, cookieOptions(c.env));
       return c.json({ success: false, message: "Silakan login kembali" }, 401);
     }
 
-    c.set("session", { id_user, email, nama });
+    c.set("session", { id_user, id_workspace, email, nama });
   } catch {
     deleteCookie(c, SESSION_COOKIE, cookieOptions(c.env));
     return c.json({ success: false, message: "Silakan login kembali" }, 401);

@@ -1,8 +1,6 @@
 DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 OPENROUTER_API_KEY=your-openrouter-api-key
 AUTH_TOKEN_SECRET=replace-with-at-least-32-random-characters
-AUTH_SIGNUP_SECRET=replace-with-a-long-random-registration-code
-ALLOWED_EMAILS=you@example.com
 OPENROUTER_MODEL=z-ai/glm-4.5-air:free
 AI_DEMO_MODE=false
 AUTH_COOKIE_SECURE=false

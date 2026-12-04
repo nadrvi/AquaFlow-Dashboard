@@ -2,6 +2,7 @@ import type { Query } from "../lib/edge-database.js";
 
 export interface UserRecord {
   id_user: number;
+  id_workspace: number;
   email: string;
   nama: string | null;
 }
@@ -113,12 +114,13 @@ export async function login(
 ): Promise<UserRecord | null> {
   const data = await queryOne<{
     id_user: number;
+    id_workspace: number;
     email: string;
     nama: string | null;
     password_hash: string;
   }>(
     query,
-    "SELECT id_user, email, nama, password_hash FROM users WHERE email = $1 LIMIT 1",
+    "SELECT users.id_user, workspaces.id_workspace, users.email, users.nama, users.password_hash FROM users JOIN workspaces ON workspaces.owner_user_id = users.id_user WHERE users.email = $1 LIMIT 1",
     [normalizeEmail(email)],
   );
 
@@ -137,7 +139,12 @@ export async function login(
       data.id_user,
     ]);
   }
-  return { id_user: data.id_user, email: data.email, nama: data.nama };
+  return {
+    id_user: data.id_user,
+    id_workspace: data.id_workspace,
+    email: data.email,
+    nama: data.nama,
+  };
 }
 
 export async function signup(
@@ -145,14 +152,13 @@ export async function signup(
   email: string,
   password: string,
   nama?: string,
-): Promise<UserRecord> {
+): Promise<UserRecord | null> {
   const passwordHash = await hashPassword(password);
   const data = await queryOne<UserRecord>(
     query,
-    "INSERT INTO users (email, password_hash, nama) VALUES ($1, $2, $3) ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, nama = COALESCE(EXCLUDED.nama, users.nama) RETURNING id_user, email, nama",
+    "WITH new_user AS (INSERT INTO users (email, password_hash, nama) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING id_user, email, nama), new_workspace AS (INSERT INTO workspaces (owner_user_id) SELECT id_user FROM new_user RETURNING id_workspace, owner_user_id) SELECT new_user.id_user, new_workspace.id_workspace, new_user.email, new_user.nama FROM new_user JOIN new_workspace ON new_workspace.owner_user_id = new_user.id_user",
     [normalizeEmail(email), passwordHash, nama?.trim() || null],
   );
-  if (!data) throw new Error("Gagal membuat akun pengguna");
   return data;
 }
 
